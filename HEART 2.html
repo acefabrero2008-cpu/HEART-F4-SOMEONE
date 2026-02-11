@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Neon Valentine</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+    height:100vh;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+/* Shared Neon Color */
+@keyframes neonCycle{
+    0%{ color:#ff00cc; }
+    25%{ color:#cc00ff; }
+    50%{ color:#00ccff; }
+    75%{ color:#ff0033; }
+    100%{ color:#ff00cc; }
+}
+
+/* TEXT */
+.text{
+    position:absolute;
+    font-size:60px;
+    font-weight:bold;
+    opacity:0;
+    white-space:nowrap;
+    animation:neonCycle 4s linear infinite;
+    text-shadow:
+        0 0 10px currentColor,
+        0 0 30px currentColor,
+        0 0 60px currentColor;
+}
+
+.fade-in{
+    animation:fadeIn 0.8s forwards, neonCycle 4s linear infinite;
+}
+.fade-out{
+    animation:fadeOut 0.8s forwards, neonCycle 4s linear infinite;
+}
+
+@keyframes fadeIn{
+    from{opacity:0;}
+    to{opacity:1;}
+}
+@keyframes fadeOut{
+    from{opacity:1;}
+    to{opacity:0;}
+}
+
+/* HEART */
+.heart{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) rotate(-45deg);
+    width:200px;
+    height:200px;
+    background:currentColor;
+    animation:beat 1s infinite, neonCycle 4s linear infinite;
+    filter:
+        drop-shadow(0 0 25px currentColor)
+        drop-shadow(0 0 70px currentColor)
+        drop-shadow(0 0 150px currentColor);
+}
+
+.heart:before,
+.heart:after{
+    content:"";
+    position:absolute;
+    width:200px;
+    height:200px;
+    background:currentColor;
+    border-radius:50%;
+}
+
+.heart:before{ top:-100px; }
+.heart:after{ left:100px; }
+
+@keyframes beat{
+    0%,100%{
+        transform:translate(-50%,-50%) rotate(-45deg) scale(1);
+    }
+    50%{
+        transform:translate(-50%,-50%) rotate(-45deg) scale(1.15);
+    }
+}
+
+/* Explosion */
+.piece{
+    position:absolute;
+    width:14px;
+    height:14px;
+    background:currentColor;
+    border-radius:50%;
+    animation:neonCycle 4s linear infinite;
+    filter:drop-shadow(0 0 10px currentColor);
+}
+
+/* Floating background hearts */
+.bg-heart{
+    position:absolute;
+    width:16px;
+    height:16px;
+    transform:rotate(-45deg);
+    background:currentColor;
+    animation:floatUp linear forwards, neonCycle 4s linear infinite;
+}
+
+.bg-heart:before,
+.bg-heart:after{
+    content:"";
+    position:absolute;
+    width:16px;
+    height:16px;
+    background:currentColor;
+    border-radius:50%;
+}
+
+.bg-heart:before{ top:-8px; }
+.bg-heart:after{ left:8px; }
+
+@keyframes floatUp{
+    from{
+        transform:translateY(100vh) rotate(-45deg);
+        opacity:0;
+    }
+    20%{opacity:1;}
+    to{
+        transform:translateY(-10vh) rotate(-45deg);
+        opacity:0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="heart" class="heart"></div>
+<div id="text" class="text"></div>
+
+<script>
+const words = ["HEY","SHAWTY","HAPPY","VALENTINE'S","TAKE","CARE!"];
+const text = document.getElementById("text");
+const heart = document.getElementById("heart");
+
+/* Random position not near heart AND not near borders */
+function randomPositionSafe(){
+    const margin = 150;       // keep away from borders
+    const safeRadius = 500;   // keep away from heart center
+
+    const centerX = window.innerWidth / 2;
+    const centerY = window.innerHeight / 2;
+
+    let x,y;
+    do{
+        x = margin + Math.random() * (window.innerWidth - margin*2 - 300);
+        y = margin + Math.random() * (window.innerHeight - margin*2 - 100);
+    }while(
+        Math.sqrt((x-centerX)**2 + (y-centerY)**2) < safeRadius
+    );
+
+    text.style.left = x + "px";
+    text.style.top = y + "px";
+}
+
+/* TEXT SEQUENCE */
+let totalDelay = 500;
+
+words.forEach(word=>{
+    setTimeout(()=>{
+        text.textContent = word;
+        randomPositionSafe();
+        text.classList.remove("fade-out");
+        text.classList.add("fade-in");
+    }, totalDelay);
+
+    totalDelay += 1000; // shorter visible time
+
+    setTimeout(()=>{
+        text.classList.replace("fade-in","fade-out");
+    }, totalDelay);
+
+    totalDelay += 900; // shorter fade gap
+});
+
+/* Explosion */
+setTimeout(()=>{
+    explodeHeart();
+    heart.style.display="none";
+}, totalDelay + 800);
+
+function explodeHeart(){
+    const rect = heart.getBoundingClientRect();
+    const centerX = rect.left + rect.width/2;
+    const centerY = rect.top + rect.height/2;
+
+    for(let i=0;i<400;i++){
+        const piece=document.createElement("div");
+        piece.classList.add("piece");
+        document.body.appendChild(piece);
+
+        piece.style.left=centerX+"px";
+        piece.style.top=centerY+"px";
+
+        const angle=Math.random()*2*Math.PI;
+        const distance=Math.random()*900+400;
+
+        const x=Math.cos(angle)*distance;
+        const y=Math.sin(angle)*distance;
+
+        piece.animate([
+            {transform:"translate(0,0)",opacity:1},
+            {transform:`translate(${x}px,${y}px)`,opacity:0}
+        ],{
+            duration:2500,
+            easing:"ease-out"
+        });
+
+        setTimeout(()=>piece.remove(),2500);
+    }
+}
+
+/* Floating hearts */
+function createBGHeart(){
+    const h=document.createElement("div");
+    h.classList.add("bg-heart");
+    h.style.left=Math.random()*window.innerWidth+"px";
+    h.style.animationDuration=(Math.random()*6+5)+"s";
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),9000);
+}
+setInterval(createBGHeart,120);
+</script>
+
+</body>
+</html>
